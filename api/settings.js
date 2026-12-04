@@ -4,10 +4,12 @@
 // POST {email, newPass, currentPass}          → troca login/senha (pede a senha atual)
 import { adminHandler, body, q, send, fail, str, int, check, hash, createSession, bad } from './_lib.js';
 
+const locked = () => process.env.LOCK_ACCOUNT === 'true';
+
 export default adminHandler(['GET', 'PUT', 'POST'], async (req, res, user) => {
   if (req.method === 'GET') {
     const [s] = await q("SELECT value FROM settings WHERE key='store'");
-    return send(res, 200, { store: s?.value || {}, email: user.email });
+    return send(res, 200, { store: s?.value || {}, email: user.email, accountLocked: locked() });
   }
   const b = await body(req);
   if (req.method === 'PUT') {
@@ -24,7 +26,8 @@ export default adminHandler(['GET', 'PUT', 'POST'], async (req, res, user) => {
     await q("INSERT INTO settings(key,value) VALUES ('store',$1) ON CONFLICT (key) DO UPDATE SET value=$1", [JSON.stringify(store)]);
     return send(res, 200, { store });
   }
-  // POST: conta
+  // POST: conta (bloqueado durante o período de teste: LOCK_ACCOUNT=true na Vercel)
+  if (locked()) return fail(res, 403, 'A troca de e-mail e senha está desativada durante o teste.');
   const [u] = await q('SELECT * FROM users WHERE id=$1', [user.id]);
   if (!await check(String(b.currentPass || ''), u.pass_hash)) return fail(res, 403, 'Senha atual incorreta.');
   const email = str(b.email, 120).toLowerCase() || u.email;

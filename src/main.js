@@ -7,7 +7,7 @@ const ADMIN=location.pathname==='/admin'||location.pathname.startsWith('/admin/'
 
 /* estado carregado da API: cats, products, promos (faixas), cfg (dados da loja) */
 let DB={cats:[],products:[],promos:[],cfg:{card:18,bol:48,bolNote:'',stores:[]}};
-let ME=null;
+let ME=null,LOCKED=false;
 
 async function api(path,{method='GET',body}={}){
  let r;
@@ -120,7 +120,7 @@ async function openPainel(){
  $('#amain').innerHTML='<p class="note">Carregando…</p>';
  try{
   const [products,cats,promos,s]=await Promise.all([api('products'),api('categories'),api('banners'),api('settings')]);
-  DB={products,cats,promos,cfg:s.store};ME=s.email;renderPainel();
+  DB={products,cats,promos,cfg:s.store};ME=s.email;LOCKED=!!s.accountLocked;renderPainel();
  }catch(e){if(ME)$('#amain').innerHTML=`<div class="empty">${esc(e.message)}<br><button class="btn sm" style="margin-top:14px" id="retry">Tentar de novo</button></div>`;const r=$('#retry');if(r)r.onclick=openPainel}
 }
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;renderPainel();scrollTo(0,0)}};
@@ -292,19 +292,19 @@ function pCats(){
 }
 function pLoja(){
  const c=DB.cfg;
- $('#amain').innerHTML=`<div class="ttl"><div><h1>Loja</h1><p>Contatos, parcelamento e acesso ao painel.</p></div></div>
+ $('#amain').innerHTML=`<div class="ttl"><div><h1>Loja</h1><p>${LOCKED?'Contatos e parcelamento.':'Contatos, parcelamento e acesso ao painel.'}</p></div></div>
  <form id="cf" novalidate>
  ${c.stores.map((s,i)=>`<section class="panel"><h2>Unidade ${i+1} · ${esc(s.name)}</h2><div class="fgrid"><div class="fld"><label>Nome do atendimento</label><input class="inp" data-s="${i}" data-k="name" value="${esc(s.name)}"></div><div class="fld"><label>WhatsApp (com DDD)</label><input class="inp" data-s="${i}" data-k="wa" inputmode="tel" value="${esc(s.wa)}"></div><div class="fld full"><label>Endereço</label><input class="inp" data-s="${i}" data-k="addr" value="${esc(s.addr)}"></div></div></section>`).join('')}
  <section class="panel"><h2>Parcelamento</h2><div class="fgrid"><div class="fld"><label for="cc">Máximo no cartão</label><input class="inp" id="cc" type="number" min="1" value="${esc(c.card)}"></div><div class="fld"><label for="cb">Máximo no boleto</label><input class="inp" id="cb" type="number" min="1" value="${esc(c.bol)}"></div><div class="fld full"><label for="cbn">Aviso do boleto</label><input class="inp" id="cbn" value="${esc(c.bolNote)}"></div></div></section>
  <button class="btn pri" id="csave"><span>Salvar loja</span></button></form>
- <form id="af" novalidate style="margin-top:18px"><section class="panel"><h2>Acesso ao painel</h2><div class="fgrid"><div class="fld"><label for="cu">E-mail de login</label><input class="inp" id="cu" type="email" autocomplete="username" value="${esc(ME)}"></div><div class="fld"><label for="cp">Nova senha</label><input class="inp" id="cp" type="password" placeholder="Deixe vazio para manter" autocomplete="new-password"><span class="hint">Mínimo de 8 caracteres.</span></div><div class="fld full"><label for="ccur">Senha atual *</label><input class="inp" id="ccur" type="password" autocomplete="current-password" placeholder="Para confirmar que é você"></div></div></section>
- <button class="btn" id="asave">Salvar acesso</button></form>`;
+ ${LOCKED?'':`<form id="af" novalidate style="margin-top:18px"><section class="panel"><h2>Acesso ao painel</h2><div class="fgrid"><div class="fld"><label for="cu">E-mail de login</label><input class="inp" id="cu" type="email" autocomplete="username" value="${esc(ME)}"></div><div class="fld"><label for="cp">Nova senha</label><input class="inp" id="cp" type="password" placeholder="Deixe vazio para manter" autocomplete="new-password"><span class="hint">Mínimo de 8 caracteres.</span></div><div class="fld full"><label for="ccur">Senha atual *</label><input class="inp" id="ccur" type="password" autocomplete="current-password" placeholder="Para confirmar que é você"></div></div></section>
+ <button class="btn" id="asave">Salvar acesso</button></form>`}`;
  $('#cf').onsubmit=async e=>{e.preventDefault();
   const store=JSON.parse(JSON.stringify(c));
   $$('#cf [data-s]').forEach(i=>{store.stores[i.dataset.s][i.dataset.k]=i.value.trim()});
   store.card=Math.max(1,+$('#cc').value||1);store.bol=Math.max(1,+$('#cb').value||1);store.bolNote=$('#cbn').value.trim();
   const r=await run(()=>api('settings',{method:'PUT',body:{store}}),'Dados da loja salvos.');if(r){DB.cfg=r.store;pLoja()}};
- $('#af').onsubmit=async e=>{e.preventDefault();const pw=$('#cp').value;
+ if($('#af'))$('#af').onsubmit=async e=>{e.preventDefault();const pw=$('#cp').value;
   if(pw&&pw.length<8)return toast('A nova senha precisa de 8 caracteres ou mais.');
   if(!$('#ccur').value)return toast('Digite a senha atual para confirmar.');
   const r=await run(()=>api('settings',{method:'POST',body:{email:$('#cu').value.trim(),newPass:pw,currentPass:$('#ccur').value}}),pw?'Senha alterada.':'E-mail de acesso salvo.');
