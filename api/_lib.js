@@ -107,8 +107,11 @@ export async function currentUser(req) {
 export function adminHandler(methods, fn) {
   return handler(methods, async (req, res) => {
     if (req.method !== 'GET') {
-      const origin = req.headers.origin;
-      if (origin && new URL(origin).host !== req.headers.host) return fail(res, 403, 'Origem não permitida');
+      // pedido que muda dados precisa vir do próprio site (Origin ou Referer iguais ao domínio)
+      const src = req.headers.origin || req.headers.referer;
+      let host = null;
+      try { host = src ? new URL(src).host : null; } catch { host = null; }
+      if (!host || host !== req.headers.host) return fail(res, 403, 'Origem não permitida');
     }
     const user = await currentUser(req);
     if (!user) return fail(res, 401, 'Faça login novamente.');

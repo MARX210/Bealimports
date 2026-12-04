@@ -7,7 +7,7 @@ const ADMIN=location.pathname==='/admin'||location.pathname.startsWith('/admin/'
 
 /* estado carregado da API: cats, products, promos (faixas), cfg (dados da loja) */
 let DB={cats:[],products:[],promos:[],cfg:{card:18,bol:48,bolNote:'',stores:[]}};
-let ME=null,LOCKED=false;
+let ME=null,LOCKED=false,SEC={fails:0};
 
 async function api(path,{method='GET',body}={}){
  let r;
@@ -120,7 +120,7 @@ async function openPainel(){
  $('#amain').innerHTML='<p class="note">Carregando…</p>';
  try{
   const [products,cats,promos,s]=await Promise.all([api('products'),api('categories'),api('banners'),api('settings')]);
-  DB={products,cats,promos,cfg:s.store};ME=s.email;LOCKED=!!s.accountLocked;renderPainel();
+  DB={products,cats,promos,cfg:s.store};ME=s.email;LOCKED=!!s.accountLocked;SEC=s.security||{fails:0};renderPainel();
  }catch(e){if(ME)$('#amain').innerHTML=`<div class="empty">${esc(e.message)}<br><button class="btn sm" style="margin-top:14px" id="retry">Tentar de novo</button></div>`;const r=$('#retry');if(r)r.onclick=openPainel}
 }
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;renderPainel();scrollTo(0,0)}};
@@ -134,6 +134,7 @@ const lowL=()=>DB.products.filter(p=>p.stock<=p.min);
 function pInicio(){
  const P=DB.products,vis=P.filter(p=>p.visible&&p.stock>0).length,pr=P.filter(off).length,low=lowL();
  $('#amain').innerHTML=`<div class="ttl"><div><h1>Olá, Beal.</h1><p>Tudo o que você muda aqui aparece na vitrine na hora.</p></div><button class="btn pri" id="newP"><svg class="ic"><use href="#i-plus"/></svg><span>Novo produto</span></button></div>
+ ${SEC.fails?`<div class="err on" style="margin-bottom:14px"><svg class="ic"><use href="#i-alert"/></svg><span>${SEC.fails} ${SEC.fails===1?'tentativa':'tentativas'} de login com senha errada nas últimas 24h${SEC.last?' (última às '+new Date(SEC.last).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+')':''}. Se não foi você, fale com o suporte.</span></div>`:''}
  <div class="stats"><button class="st hl" data-go="produtos"><span class="n">${vis}</span><span class="k">Na vitrine agora</span></button><button class="st" data-go="promos"><span class="n">${pr}</span><span class="k">Em promoção</span></button><button class="st ${low.length?'w':''}" data-go="produtos" data-f="low"><span class="n">${low.length}</span><span class="k">Estoque baixo</span></button><button class="st" data-go="produtos" data-f="hid"><span class="n">${P.filter(p=>!p.visible).length}</span><span class="k">Ocultos da vitrine</span></button></div>
  <div class="two"><section class="panel"><h2>Repor estoque <span class="pill w">${low.length}</span></h2>${low.length?low.map(p=>`<div class="li"><div class="th">${pic(p)}</div><div class="t"><b>${esc(p.name)}</b><small>${p.stock} em estoque · alerta em ${p.min}</small></div><span class="pill ${p.stock?'w':'r'}">${p.stock?'Baixo':'Zerado'}</span></div>`).join(''):'<p class="note" style="margin:0">Nenhum produto abaixo do mínimo.</p>'}</section>
  <section class="panel"><h2>Em destaque no topo do site</h2>${P.filter(p=>p.featured).map(p=>`<div class="li"><div class="th">${pic(p)}</div><div class="t"><b>${esc(p.name)}</b><small>${brl(fin(p))}${off(p)?' · -'+off(p)+'%':''}</small></div><span class="pill ${p.visible&&p.stock?'g':''}">${p.visible&&p.stock?'No ar':'Fora'}</span></div>`).join('')||'<p class="note" style="margin:0">Marque produtos como destaque no cadastro.</p>'}</section></div>`;
@@ -328,6 +329,6 @@ async function boot(){
   DB={cats:d.cats,products:d.products,promos:d.banners,cfg:d.store};
   renderLoja();
   if(location.hash){const t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
- }catch(e){$('#grid').innerHTML=`<div class="empty">Não foi possível carregar a vitrine agora.<br><button class="btn sm" style="margin-top:14px" onclick="location.reload()">Tentar de novo</button></div>`}
+ }catch(e){$('#grid').innerHTML=`<div class="empty">Não foi possível carregar a vitrine agora.<br><button class="btn sm" style="margin-top:14px" id="reload">Tentar de novo</button></div>`;$('#reload').onclick=()=>location.reload()}
 }
 boot();

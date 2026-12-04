@@ -9,7 +9,8 @@ const locked = () => process.env.LOCK_ACCOUNT === 'true';
 export default adminHandler(['GET', 'PUT', 'POST'], async (req, res, user) => {
   if (req.method === 'GET') {
     const [s] = await q("SELECT value FROM settings WHERE key='store'");
-    return send(res, 200, { store: s?.value || {}, email: user.email, accountLocked: locked() });
+    const [sec] = await q("SELECT count(*)::int AS fails, max(at) AS last FROM login_log WHERE NOT ok AND at > now() - interval '24 hours'");
+    return send(res, 200, { store: s?.value || {}, email: user.email, accountLocked: locked(), security: sec });
   }
   const b = await body(req);
   if (req.method === 'PUT') {
