@@ -61,10 +61,11 @@ a{color:inherit}
 @media(max-width:420px){.spot{grid-template-columns:92px 1fr;gap:12px;padding:12px;margin-right:62px}.spot h3{font-size:15px}.spot .now{font-size:16px}.spot .btn{white-space:nowrap}}
 @media(min-width:900px){.mega{font-size:21vw}.heroGrid{grid-template-columns:1.2fr .8fr;align-items:end}.sub{grid-template-columns:200px 1fr auto}.spot{grid-template-columns:150px 1fr}}
 .strip{border-block:1px solid var(--line);background:var(--s1);overflow:hidden;white-space:nowrap}
-.strip .run{display:inline-flex;gap:44px;padding:14px 0;animation:run 28s linear infinite}
-.strip .run span{display:inline-flex;align-items:center;gap:12px;font-weight:600;font-size:13px}
+.strip .run{display:inline-flex;padding:14px 0}
+.strip .run span{display:inline-flex;align-items:center;gap:12px;font-weight:600;font-size:13px;padding-right:44px}
 .strip .run span::before{content:"";width:8px;height:8px;background:var(--grad);transform:rotate(45deg)}
-@keyframes run{to{transform:translateX(-50%)}}
+@keyframes run{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+.run{will-change:transform;backface-visibility:hidden}.run.on{animation:run var(--dur,30s) linear infinite}.run.pausa{animation-play-state:paused}
 .band{padding:clamp(48px,7vw,96px) max(5vw,16px)}
 .sec-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;margin-bottom:26px}
 .sec-h h2{font-size:clamp(30px,6.5vw,52px);line-height:1.04;letter-spacing:-.03em;margin:10px 0 0;font-weight:800;max-width:16ch;text-wrap:balance}

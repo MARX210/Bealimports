@@ -64,7 +64,7 @@ function renderLoja(){
  const c=DB.cfg;$('#pCard').textContent=c.card+'x';$('#pBol').textContent=c.bol+'x';$('#pBolNote').textContent=c.bolNote;
  $('#heroLine').textContent=`Em até ${c.card}x no cartão ou ${c.bol}x no boleto*. Veja o preço aqui e retire na loja.`;
  const pr=DB.promos.filter(p=>p.active!==false).map(p=>`<span>${esc(p.title)}</span>`).join('');
- $('#strip').style.display=pr?'':'none';$('#run').innerHTML=pr+pr+pr+pr;
+ $('#strip').style.display=pr?'':'none';faixa($('#run'),pr,40);try{localStorage.setItem('beal_faixa',pr)}catch{}
  const live=DB.products.filter(p=>p.visible);
  $('#chips').innerHTML=`<button class="chip ${fCat?'':'on'}" data-c="">Tudo <em>${live.length}</em></button>`+DB.cats.map(k=>{const n=live.filter(p=>p.cat===k.id).length;return n?`<button class="chip ${fCat==k.id?'on':''}" data-c="${esc(k.id)}">${esc(k.name)} <em>${n}</em></button>`:''}).join('');
  grid();
@@ -325,6 +325,7 @@ async function boot(){
  $('#grid').innerHTML='<div class="empty">Carregando produtos…</div>';
  requestAnimationFrame(()=>$('#hero').classList.add('go'));setTimeout(()=>$('#hero').classList.add('ready'),1400);
  try{
+  try{const c=localStorage.getItem('beal_faixa');if(c)faixa($('#run'),c,40)}catch{}
   const d=await api('public');
   DB={cats:d.cats,products:d.products,promos:d.banners,cfg:d.store};
   renderLoja();
@@ -332,3 +333,17 @@ async function boot(){
  }catch(e){$('#grid').innerHTML=`<div class="empty">Não foi possível carregar a vitrine agora.<br><button class="btn sm" style="margin-top:14px" id="reload">Tentar de novo</button></div>`;$('#reload').onclick=()=>location.reload()}
 }
 boot();
+
+/* Faixa rolante: só começa a andar quando o texto e a fonte estão prontos,
+   repete o suficiente para cobrir a tela e anda sempre na mesma velocidade. */
+function faixa(run,html,vel){
+ if(!run||!html||run.dataset.h===html)return;run.dataset.h=html;
+ run.classList.remove('on');run.innerHTML=html;
+ const go=()=>{const w=run.scrollWidth;if(!w)return;
+  const n=Math.max(1,Math.ceil(innerWidth*1.25/w));
+  run.innerHTML=html.repeat(n*2);run.style.setProperty('--dur',(w*n/vel).toFixed(2)+'s');
+  void run.offsetWidth;run.classList.add('on')};
+ (document.fonts&&document.fonts.ready||Promise.resolve()).then(()=>requestAnimationFrame(go));
+ if(!run._obs&&'IntersectionObserver'in window){run._obs=new IntersectionObserver(e=>run.classList.toggle('pausa',!e[0].isIntersecting));run._obs.observe(run)}
+ if(!run._rs){let t;run._rs=1;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{const h=run.dataset.h;run.dataset.h='';faixa(run,h,vel)},300)})}
+}
