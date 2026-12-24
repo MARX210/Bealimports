@@ -124,6 +124,8 @@ async function openPainel(){
  }catch(e){if(ME)$('#amain').innerHTML=`<div class="empty">${esc(e.message)}<br><button class="btn sm" style="margin-top:14px" id="retry">Tentar de novo</button></div>`;const r=$('#retry');if(r)r.onclick=openPainel}
 }
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;renderPainel();scrollTo(0,0)}};
+/* puxar para atualizar (public/ptr.js): no painel busca os dados e continua na mesma aba */
+if(ADMIN)window.ptrApp={atualizar:()=>ME?openPainel():false};
 $('#logout').onclick=async()=>{await run(()=>api('session',{method:'DELETE'}));ME=null;showLogin();toast('Você saiu do painel.')};
 function renderPainel(){
  $('#aWho').textContent=ME||'';
